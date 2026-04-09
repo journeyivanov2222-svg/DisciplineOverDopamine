@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Discipline over Dopamine</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#00b894">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DOD">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --card2: #1c2333;
+    --border: rgba(0,220,180,0.12);
+    --green: #00b894;
+    --green-light: #00cec9;
+    --red: #e17055;
+    --gold: #fdcb6e;
+    --blue: #74b9ff;
+    --purple: #a29bfe;
+    --text: #e6edf3;
+    --muted: #7d8590;
+    --radius: 12px;
+  }
+
+  body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; min-height: 100vh; padding-bottom: 60px; }
+
+  header { background: linear-gradient(135deg, #161b22, #0d1117); padding: 1.25rem 1.25rem 0; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+  header h1 { font-size: 1.2rem; font-weight: 800; color: var(--green-light); letter-spacing: -0.3px; }
+  header p { font-size: 0.75rem; color: var(--muted); margin-top: 0.1rem; }
+
+  .tab-bar { display: flex; margin-top: 0.9rem; border-bottom: 1px solid var(--border); }
+  .tab-btn { flex: 1; background: none; border: none; color: var(--muted); font-size: 0.72rem; font-weight: 700; padding: 0.55rem 0.2rem; cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; text-transform: uppercase; letter-spacing: 0.4px; }
+  .tab-btn.active { color: var(--green-light); border-bottom-color: var(--green-light); }
+
+  .tab-content { display: none; padding: 1rem; }
+  .tab-content.active { display: block; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem; margin-bottom: 0.85rem; }
+  .card-title { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 0.7rem; font-weight: 700; }
+
+  .big-number { font-size: 2rem; font-weight: 700; color: var(--green-light); line-height: 1; }
+  .big-number.red { color: var(--red); }
+  .big-number.gold { color: var(--gold); }
+  .big-number.blue { color: var(--blue); }
+  .big-sub { font-size: 0.75rem; color: var(--muted); margin-top: 0.25rem; }
+
+  .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; margin-bottom: 0.85rem; }
+  .summary-grid .card { margin-bottom: 0; }
+
+  input, select, textarea { width: 100%; background: var(--card2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 0.88rem; padding: 0.6rem 0.8rem; outline: none; transition: border 0.2s; appearance: none; }
+  input:focus, select:focus, textarea:focus { border-color: var(--green); }
+
+  .form-row { display: grid; gap: 0.55rem; margin-bottom: 0.55rem; }
+  .form-row.two { grid-template-columns: 1fr 1fr; }
+  .form-row.three { grid-template-columns: 1fr 1fr 1fr; }
+
+  label { display: block; font-size: 0.68rem; color: var(--muted); margin-bottom: 0.25rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+
+  .btn { background: var(--green); color: #fff; border: none; border-radius: 8px; padding: 0.65rem 1rem; font-size: 0.85rem; font-weight: 700; cursor: pointer; width: 100%; margin-top: 0.4rem; transition: filter 0.2s; }
+  .btn:hover { filter: brightness(1.12); }
+  .btn.red { background: var(--red); }
+  .btn.ghost { background: transparent; border: 1px solid var(--border); color: var(--muted); }
+  .btn.ghost:hover { border-color: var(--text); color: var(--text); }
+  .btn.small { padding: 0.3rem 0.7rem; font-size: 0.72rem; margin-top: 0; width: auto; }
+
+  /* GOALS */
+  .goal-card { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 1rem; margin-bottom: 0.75rem; }
+  .goal-header { display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 0.75rem; }
+  .goal-emoji { font-size: 1.9rem; line-height: 1; flex-shrink: 0; }
+  .goal-info { flex: 1; min-width: 0; }
+  .goal-name { font-size: 1rem; font-weight: 700; }
+  .goal-cost-label { font-size: 0.78rem; color: var(--muted); margin-top: 0.1rem; }
+  .goal-saved-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem; }
+  .goal-saved-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .goal-saved-val { font-size: 0.9rem; font-weight: 700; color: var(--green-light); }
+  .goal-rec { background: rgba(0,184,148,0.07); border: 1px solid rgba(0,184,148,0.16); border-radius: 8px; padding: 0.7rem 0.8rem; margin-top: 0.65rem; font-size: 0.78rem; line-height: 1.55; }
+  .goal-rec-title { font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--green); margin-bottom: 0.3rem; }
+  .goal-target-box { margin-top: 0.5rem; padding: 0.5rem 0.65rem; background: rgba(255,255,255,0.03); border-radius: 6px; border: 1px solid rgba(255,255,255,0.06); }
+
+  .feasibility-badge { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.65rem; font-weight: 700; padding: 0.15rem 0.5rem; border-radius: 99px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .feasibility-badge.easy { background: rgba(0,184,148,0.15); color: var(--green-light); }
+  .feasibility-badge.doable { background: rgba(116,185,255,0.15); color: var(--blue); }
+  .feasibility-badge.stretch { background: rgba(253,203,110,0.15); color: var(--gold); }
+  .feasibility-badge.tough { background: rgba(225,112,85,0.15); color: var(--red); }
+
+  .icon-btn { background: none; border: 1px solid var(--border); border-radius: 6px; color: var(--muted); width: 28px; height: 28px; cursor: pointer; font-size: 0.75rem; display: flex; align-items: center; justify-content: center; transition: all 0.15s; flex-shrink: 0; }
+  .icon-btn:hover { color: var(--text); border-color: var(--text); }
+  .icon-btn.del:hover { color: var(--red); border-color: var(--red); }
+
+  /* CALENDAR */
+  .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.85rem; }
+  .cal-nav { background: var(--card2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); width: 34px; height: 34px; cursor: pointer; font-size: 1rem; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+  .cal-nav:hover { border-color: var(--green); color: var(--green-light); }
+  .cal-month-label { font-size: 1rem; font-weight: 700; }
+
+  .view-toggle { display: flex; background: var(--card2); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 0.85rem; }
+  .view-toggle-btn { flex: 1; background: none; border: none; color: var(--muted); font-size: 0.75rem; font-weight: 700; padding: 0.5rem; cursor: pointer; text-transform: uppercase; letter-spacing: 0.4px; transition: all 0.15s; }
+  .view-toggle-btn.active { background: var(--green); color: #fff; }
+
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+  .cal-day-header { text-align: center; font-size: 0.62rem; font-weight: 700; color: var(--muted); text-transform: uppercase; padding: 0.3rem 0; }
+
+  .cal-day { background: var(--card2); border: 1px solid var(--border); border-radius: 7px; padding: 0.3rem; min-height: 62px; cursor: pointer; transition: border-color 0.15s; overflow: hidden; }
+  .cal-day:hover { border-color: var(--green); }
+  .cal-day.empty { background: transparent; border-color: transparent; cursor: default; }
+  .cal-day.today { border-color: var(--gold); }
+  .cal-day.today .cal-day-num { color: var(--gold); font-weight: 800; }
+  .cal-day.has-data { border-color: rgba(0,184,148,0.28); }
+  .cal-day-num { font-size: 0.75rem; font-weight: 600; color: var(--muted); margin-bottom: 0.25rem; }
+  .cal-pill { font-size: 0.58rem; font-weight: 700; padding: 0.1rem 0.3rem; border-radius: 4px; display: block; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal-pill.sched { background: rgba(116,185,255,0.2); color: var(--blue); }
+  .cal-pill.worked { background: rgba(0,184,148,0.18); color: var(--green-light); }
+  .cal-pill.off { background: rgba(125,133,144,0.18); color: var(--muted); font-style: italic; }
+
+  /* WEEK VIEW */
+  .week-day-card { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; padding: 0.85rem; margin-bottom: 0.55rem; display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; align-items: start; cursor: pointer; transition: border-color 0.15s; }
+  .week-day-card:hover { border-color: var(--green); }
+  .week-day-card.today { border-left: 3px solid var(--gold); }
+  .week-day-card.past { opacity: 0.65; }
+  .week-day-name { font-size: 0.9rem; font-weight: 700; }
+  .week-day-date { font-size: 0.7rem; color: var(--muted); }
+  .week-hrs { text-align: right; }
+  .week-hrs .sched-hrs { font-size: 0.8rem; color: var(--blue); font-weight: 600; }
+  .week-hrs .worked-hrs { font-size: 0.8rem; color: var(--green-light); font-weight: 600; }
+  .week-hrs .diff { font-size: 0.65rem; color: var(--muted); margin-top: 0.1rem; }
+  .week-hrs .diff.over { color: var(--gold); }
+  .week-hrs .diff.under { color: var(--red); }
+
+  /* DAY MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 1000; display: none; align-items: flex-end; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal-box { background: var(--card); border-radius: 16px 16px 0 0; width: 100%; max-width: 500px; padding: 1.5rem; border-top: 1px solid var(--border); animation: slideUp 0.25s ease; max-height: 85vh; overflow-y: auto; }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-title { font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem; }
+  .modal-sub { font-size: 0.75rem; color: var(--muted); margin-bottom: 1.1rem; }
+  .modal-close-bar { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 1rem; }
+
+  .hr-type-row { display: flex; gap: 0.5rem; margin-bottom: 0.75rem; }
+  .hr-type-btn { flex: 1; background: var(--card2); border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 0.78rem; font-weight: 700; padding: 0.5rem; cursor: pointer; text-align: center; transition: all 0.15s; }
+  .hr-type-btn.active.sched { background: rgba(116,185,255,0.18); border-color: var(--blue); color: var(--blue); }
+  .hr-type-btn.active.worked { background: rgba(0,184,148,0.15); border-color: var(--green); color: var(--green-light); }
+
+  /* PROGRESS */
+  .progress-bar { background: var(--card2); border-radius: 99px; height: 8px; overflow: hidden; margin-top: 0.35rem; }
+  .progress-fill { height: 100%; border-radius: 99px; background: var(--green-light); transition: width 0.4s; }
+  .progress-fill.warn { background: var(--gold); }
+  .progress-fill.over { background: var(--red); }
+
+  .allocation-row { display: flex; justify-content: space-between; align-items: center; padding: 0.55rem 0; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+  .allocation-row:last-child { border-bottom: none; }
+  .allocation-row .label { color: var(--muted); }
+  .allocation-row .value { font-weight: 700; }
+
+  .section-divider { text-align: center; font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin: 0.85rem 0 0.65rem; }
+  .empty-state { text-align: center; color: var(--muted); font-size: 0.82rem; padding: 1.5rem 0.5rem; font-style: italic; }
+
+  @media (max-width: 400px) {
+    .summary-grid { grid-template-columns: 1fr; }
+    .cal-day { min-height: 52px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎯 Discipline over Dopamine</h1>
+  <p id="header-sub">Loading...</p>
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('overview', this)">Overview</button>
+    <button class="tab-btn" onclick="switchTab('goals', this)">Goals</button>
+    <button class="tab-btn" onclick="switchTab('hours', this)">Hours</button>
+    <button class="tab-btn" onclick="switchTab('allocate', this)">Allocate</button>
+  </div>
+</header>
+
+<!-- OVERVIEW -->
+<div class="tab-content active" id="tab-overview">
+  <div class="summary-grid">
+    <div class="card">
+      <div class="card-title">Total Goals Cost</div>
+      <div class="big-number red" id="ov-goals-cost">$0</div>
+      <div class="big-sub" id="ov-goal-count">0 goals</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Projected Check</div>
+      <div class="big-number" id="ov-paycheck">$0</div>
+      <div class="big-sub" id="ov-hrs-logged">0 hrs projected</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Total Saved</div>
+      <div class="big-number" id="ov-total-saved">$0</div>
+      <div class="big-sub" id="ov-saved-sub">across all goals</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Spending / Check</div>
+      <div class="big-number blue" id="ov-spending">$0</div>
+      <div class="big-sub" id="ov-spending-sub">Set in Hours tab</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Monthly Income</div>
+      <div class="big-number" id="ov-monthly-income">$0</div>
+      <div class="big-sub" id="ov-income-sub">all sources</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Bonus Check</div>
+      <div class="big-number" style="color:var(--purple);" id="ov-bonus">$0</div>
+      <div class="big-sub" id="ov-bonus-sub">Not set</div>
+    </div>
+  </div>
+
+  <div class="card" style="border-left:3px solid var(--green);">
+    <div class="card-title">Goals Progress — Total Saved</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div>
+        <div class="big-number" id="ov-saved-total">$0</div>
+        <div class="big-sub" id="ov-saved-detail">$0 remaining</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-size:0.75rem;color:var(--muted);margin-bottom:0.2rem;">% of total</div>
+        <div style="font-size:1.25rem;font-weight:700;color:var(--green-light);" id="ov-saved-pct">0%</div>
+      </div>
+    </div>
+    <div class="progress-bar" style="margin-top:0.6rem;"><div class="progress-fill" id="ov-goals-progress" style="width:0%"></div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Pay Period Projections — <span id="ov-proj-month-label" style="color:var(--text);font-weight:700;text-transform:none;letter-spacing:0;">April 2026</span></div>
+    <div id="ov-period-proj"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Nearest Goal</div>
+    <div id="ov-nearest-goal"><div class="empty-state">No goals added yet.</div></div>
+  </div>
+</div>
+
+<!-- GOALS -->
+<div class="tab-content" id="tab-goals">
+  <div class="section-divider" id="goals-header-label">Your Goals</div>
+  <div id="goal-list"><div class="empty-state">No goals yet. Add your first one below!</div></div>
+
+  <details style="margin-top:0.85rem;">
+    <summary style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:0.6rem 0.9rem;cursor:pointer;font-size:0.78rem;font-weight:700;color:var(--green-light);list-style:none;display:flex;align-items:center;gap:0.5rem;">
+      <span>+</span> Add a Goal
+    </summary>
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:0 0 10px 10px;padding:0.85rem;margin-top:-1px;">
+      <div class="form-row">
+        <div><label>Goal Name</label><input type="text" id="g-name" placeholder="e.g. Car, Computer, Trip, Shoes..."></div>
+      </div>
+      <div class="form-row two">
+        <div><label>Total Cost ($)</label><input type="number" id="g-cost" placeholder="0.00" step="0.01"></div>
+        <div>
+          <label>Category</label>
+          <select id="g-cat">
+            <option value="🚗 Car">🚗 Car</option>
+            <option value="💻 Computer">💻 Computer</option>
+            <option value="📱 Phone">📱 Phone</option>
+            <option value="👕 Clothes">👕 Clothes</option>
+            <option value="✈️ Travel">✈️ Travel</option>
+            <option value="🎮 Gaming">🎮 Gaming</option>
+            <option value="🎓 School">🎓 School</option>
+            <option value="🏋️ Gym">🏋️ Gym</option>
+            <option value="💰 Savings">💰 Savings</option>
+            <option value="🏠 Housing">🏠 Housing</option>
+            <option value="👟 Shoes">👟 Shoes</option>
+            <option value="⭐ Other">⭐ Other</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row two">
+        <div><label>Already Saved ($)</label><input type="number" id="g-saved" placeholder="0.00" step="0.01"></div>
+        <div><label>Target Timeframe (months)</label><input type="number" id="g-target" placeholder="e.g. 6" min="1"></div>
+      </div>
+      <button class="btn" onclick="addGoal()">+ Add Goal</button>
+    </div>
+  </details>
+</div>
+
+<!-- HOURS -->
+<div class="tab-content" id="tab-hours">
+
+  <div class="card" style="margin-bottom:0.85rem;">
+    <div class="card-title">Pay Settings</div>
+    <div class="form-row two">
+      <div><label>Job 1 Name</label><input type="text" id="s-job1name" placeholder="e.g. McDonald's" oninput="saveSetting('job1name',this.value);refreshAll()"></div>
+      <div><label>Job 1 Rate ($/hr)</label><input type="number" id="h-rate" placeholder="e.g. 15.00" step="0.01" oninput="saveSetting('rate',this.value);refreshAll()"></div>
+    </div>
+    <div class="form-row two">
+      <div><label>Job 2 Name</label><input type="text" id="s-job2name" placeholder="e.g. Side Job" oninput="saveSetting('job2name',this.value);refreshAll()"></div>
+      <div><label>Job 2 Rate ($/hr)</label><input type="number" id="h-rate2" placeholder="e.g. 12.00" step="0.01" oninput="saveSetting('rate2',this.value);refreshAll()"></div>
+    </div>
+    <div class="form-row two">
+      <div>
+        <label>Job 1 — Pay Frequency</label>
+        <select id="s-freq" onchange="saveSetting('freq',this.value);refreshAll()">
+          <option value="weekly">Weekly</option>
+          <option value="biweekly">Bi-Weekly</option>
+          <option value="semimonthly" selected>Semi-Monthly (2×/mo)</option>
+          <option value="monthly">Monthly</option>
+        </select>
+      </div>
+      <div>
+        <label>Job 2 — Pay Frequency</label>
+        <select id="s-freq2" onchange="saveSetting('freq2',this.value);refreshAll()">
+          <option value="weekly">Weekly</option>
+          <option value="biweekly">Bi-Weekly</option>
+          <option value="semimonthly" selected>Semi-Monthly (2×/mo)</option>
+          <option value="monthly">Monthly</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row two">
+      <div><label>Spending Money / Check ($)</label><input type="number" id="s-spending" placeholder="e.g. 80" step="0.01" oninput="saveSetting('spendingMoney',this.value);refreshAll()"></div>
+      <div><label>Bonus Check ($)</label><input type="number" id="s-bonus" placeholder="e.g. 200" oninput="saveSetting('bonus',this.value);refreshAll()"></div>
+    </div>
+    <div class="form-row">
+      <div>
+        <label>Bonus Timing</label>
+        <div style="display:flex;gap:0.4rem;">
+          <select id="s-bonus-week" onchange="saveSetting('bonusWeek',this.value);refreshAll()" style="flex:1;">
+            <option value="1">1st</option>
+            <option value="2" selected>2nd</option>
+            <option value="3">3rd</option>
+            <option value="4">4th</option>
+          </select>
+          <select id="s-bonus-day" onchange="saveSetting('bonusDay',this.value);refreshAll()" style="flex:2;">
+            <option value="0">Sunday</option>
+            <option value="1">Monday</option>
+            <option value="2">Tuesday</option>
+            <option value="3" selected>Wednesday</option>
+            <option value="4">Thursday</option>
+            <option value="5">Friday</option>
+            <option value="6">Saturday</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:0.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+      <span style="font-size:0.72rem;color:var(--muted);">Job 1 rate</span>
+      <span style="font-size:1rem;font-weight:700;color:var(--green-light);" id="h-rate-display">Not set</span>
+      <span style="font-size:0.72rem;color:var(--muted);">Job 2 rate</span>
+      <span style="font-size:1rem;font-weight:700;color:var(--purple);" id="h-rate2-display">Not set</span>
+    </div>
+  </div>
+
+  <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:0.6rem 0.9rem;margin-bottom:0.85rem;display:flex;justify-content:space-between;align-items:center;">
+    <div>
+      <div style="font-size:0.6rem;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);font-weight:700;">Current Pay Period</div>
+      <div style="font-size:0.92rem;font-weight:700;margin-top:0.15rem;" id="h-period-range">—</div>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:0.6rem;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);font-weight:700;">Days in Period</div>
+      <div style="font-size:0.92rem;font-weight:700;color:var(--blue);margin-top:0.15rem;" id="h-period-days">—</div>
+    </div>
+  </div>
+
+  <div class="summary-grid">
+    <div class="card">
+      <div class="card-title">Scheduled</div>
+      <div class="big-number blue" id="h-sched-hrs">0 hrs</div>
+      <div class="big-sub" id="h-sched-pay">$0.00 projected</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Worked</div>
+      <div class="big-number" id="h-worked-hrs">0 hrs</div>
+      <div class="big-sub" id="h-worked-pay">$0.00 earned</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Remaining</div>
+      <div class="big-number gold" id="h-remaining-hrs">0 hrs</div>
+      <div class="big-sub" id="h-remaining-pay">$0.00 to earn</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Projection</div>
+      <div class="big-number" id="h-total-proj">$0</div>
+      <div class="big-sub" id="h-total-sub">full period</div>
+    </div>
+  </div>
+
+  <div class="card" style="padding:0.75rem 1rem;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
+      <span style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);">Period Progress</span>
+      <span id="h-progress-label" style="font-size:0.72rem;color:var(--muted);">0 / 0 hrs worked</span>
+    </div>
+    <div class="progress-bar" style="height:10px;"><div class="progress-fill" id="h-progress" style="width:0%"></div></div>
+  </div>
+
+  <!-- Job 2 Summary (hidden until rate2 set) -->
+  <div id="job2-summary-grid" style="display:none;">
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:0.55rem 0.9rem;margin-bottom:0.6rem;display:flex;justify-content:space-between;align-items:center;">
+      <div style="font-size:0.68rem;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--purple);" id="j2-period-label">Job 2 Pay Period</div>
+      <div style="font-size:0.85rem;font-weight:700;color:var(--purple);" id="h2-period-range">—</div>
+    </div>
+    <div class="summary-grid">
+      <div class="card">
+        <div class="card-title" id="j2-title-sched">Job 2 — Scheduled</div>
+        <div class="big-number" style="color:var(--purple);" id="h2-sched-hrs">0 hrs</div>
+        <div class="big-sub" id="h2-sched-pay">$0.00 projected</div>
+      </div>
+      <div class="card">
+        <div class="card-title" id="j2-title-worked">Job 2 — Worked</div>
+        <div class="big-number" style="color:var(--purple);" id="h2-worked-hrs">0 hrs</div>
+        <div class="big-sub" id="h2-worked-pay">$0.00 earned</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Job 2 — Remaining</div>
+        <div class="big-number gold" id="h2-remaining-hrs">0 hrs</div>
+        <div class="big-sub" id="h2-remaining-pay">$0.00 to earn</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Job 2 — Projection</div>
+        <div class="big-number" style="color:var(--purple);" id="h2-total-proj">$0</div>
+        <div class="big-sub">this pay period</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="view-toggle">
+    <button class="view-toggle-btn active" id="vt-month" onclick="setCalView('month')">Monthly</button>
+    <button class="view-toggle-btn" id="vt-week" onclick="setCalView('week')">Pay Period</button>
+  </div>
+
+  <div id="cal-monthly">
+    <div class="cal-header">
+      <button class="cal-nav" onclick="calPrev()">‹</button>
+      <span class="cal-month-label" id="cal-label">April 2026</span>
+      <button class="cal-nav" onclick="calNext()">›</button>
+    </div>
+    <div class="cal-grid" id="cal-grid"></div>
+    <div style="display:flex;gap:1rem;margin-top:0.75rem;flex-wrap:wrap;">
+      <span style="font-size:0.68rem;display:flex;align-items:center;gap:0.3rem;"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:rgba(116,185,255,0.2);"></span>Scheduled</span>
+      <span style="font-size:0.68rem;display:flex;align-items:center;gap:0.3rem;"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:rgba(0,184,148,0.18);"></span>Worked</span>
+      <span style="font-size:0.68rem;display:flex;align-items:center;gap:0.3rem;"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;border:1px solid var(--gold);"></span>Today</span>
+    </div>
+  </div>
+
+  <div id="cal-weekly" style="display:none;">
+    <div class="cal-header">
+      <button class="cal-nav" onclick="weekPrev()">‹</button>
+      <span class="cal-month-label" id="week-label">This Pay Period</span>
+      <button class="cal-nav" onclick="weekNext()">›</button>
+    </div>
+    <div id="week-grid"></div>
+  </div>
+
+</div>
+
+<!-- ALLOCATE -->
+<div class="tab-content" id="tab-allocate">
+
+  <div class="card" style="border-left:3px solid var(--green);">
+    <div class="card-title">Per Check Breakdown</div>
+    <div class="allocation-row"><span class="label">Job 1 Projected Check</span><span class="value" id="al-check1">$0</span></div>
+    <div class="allocation-row"><span class="label">+ Job 2 Check</span><span class="value" style="color:var(--purple);" id="al-check2">$0</span></div>
+    <div class="allocation-row"><span class="label">+ Bonus (prorated)</span><span class="value" style="color:var(--purple);" id="al-bonus">$0</span></div>
+    <div class="allocation-row"><span class="label">− Spending Money</span><span class="value" style="color:var(--gold);" id="al-spending-deduct">−$0</span></div>
+    <div class="allocation-row" style="border-top:2px solid var(--border);margin-top:0.2rem;padding-top:0.55rem;">
+      <span class="label" style="font-weight:700;color:var(--text);">Available for Goals</span>
+      <span class="value" style="color:var(--green-light);font-size:1.1rem;" id="al-for-goals">$0</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Spending Money</div>
+    <div class="big-number blue" id="al-spending-big">$0</div>
+    <div class="big-sub" id="al-spending-detail">per check — set in Hours tab</div>
+    <div style="margin-top:0.65rem;font-size:0.8rem;color:var(--muted);line-height:1.5;">Your personal spending budget per paycheck — clothes, food, entertainment. Protected money that doesn't go toward goals.</div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Goals Savings Plan</div>
+    <div id="al-goals-plan"><div class="empty-state">Add goals to see your savings plan.</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Savings Rate Scenarios</div>
+    <div id="al-savings-rec"><div class="empty-state">Set income + goals to see recommendations.</div></div>
+  </div>
+
+</div>
+
+<!-- DAY MODAL -->
+<div class="modal-overlay" id="day-modal">
+  <div class="modal-box">
+    <div class="modal-close-bar"></div>
+    <div class="modal-title" id="modal-date-title">Monday, April 7</div>
+    <div class="modal-sub" id="modal-date-sub">Log hours for this day</div>
+
+    <div style="display:flex;gap:0.4rem;margin-bottom:0.75rem;">
+      <button id="modal-job1-tab" onclick="switchModalJob(1)" style="flex:1;background:var(--green);color:#fff;border:none;border-radius:8px;padding:0.45rem;font-size:0.78rem;font-weight:700;cursor:pointer;">💼 <span id="modal-j1-label">Job 1</span></button>
+      <button id="modal-job2-tab" onclick="switchModalJob(2)" style="flex:1;background:var(--card2);border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:0.45rem;font-size:0.78rem;font-weight:700;cursor:pointer;">💼 <span id="modal-j2-label">Job 2</span></button>
+      <button onclick="markDayOff()" style="flex:0 0 auto;background:var(--card2);border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:0.45rem 0.7rem;font-size:0.78rem;font-weight:700;cursor:pointer;">🚫 Off</button>
+    </div>
+
+    <div class="hr-type-row">
+      <div class="hr-type-btn sched" id="type-sched" onclick="selectType('sched')">📅 Scheduled</div>
+      <div class="hr-type-btn worked" id="type-worked" onclick="selectType('worked')">✅ Worked</div>
+    </div>
+
+    <div id="modal-hrs-section">
+      <div class="form-row">
+        <div><label id="modal-hrs-label">Hours</label><input type="number" id="modal-hours" placeholder="e.g. 8" step="0.25" min="0" max="24"></div>
+      </div>
+      <div class="form-row">
+        <div><label>Note (optional)</label><input type="text" id="modal-note" placeholder="e.g. Morning shift, overtime..."></div>
+      </div>
+    </div>
+
+    <div id="modal-existing" style="margin-bottom:0.75rem;"></div>
+
+    <button class="btn" onclick="saveDay()">Save</button>
+    <button class="btn ghost" style="margin-top:0.4rem;" onclick="closeModal()">Cancel</button>
+    <button class="btn" id="modal-clear-btn" onclick="clearDay()" style="margin-top:0.4rem;background:transparent;border:1px solid var(--red);color:var(--red);display:none;">🗑 Clear This Day</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ---- STORAGE ----
+function load(key, def) { try { return JSON.parse(localStorage.getItem(key)) ?? def; } catch { return def; } }
+function save(key, val) { localStorage.setItem(key, JSON.stringify(val)); }
+
+let goals     = load('son_goals', []);
+let hoursData = load('son_hours_v2', {});
+let settings  = load('son_settings', { rate:'', rate2:'', job1name:'', job2name:'', freq:'semimonthly', freq2:'semimonthly', bonus:'', bonusWeek:'2', bonusDay:'3', spendingMoney:'' });
+
+function saveSetting(k, v) { settings[k] = v; save('son_settings', settings); }
+
+// ---- CALENDAR STATE ----
+let calView = 'month';
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth();
+let weekOffset = 0;
+
+// ---- TABS ----
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (btn) btn.classList.add('active');
+  refreshAll();
+}
+
+function setCalView(v) {
+  calView = v;
+  document.getElementById('vt-month').classList.toggle('active', v === 'month');
+  document.getElementById('vt-week').classList.toggle('active', v === 'week');
+  document.getElementById('cal-monthly').style.display = v === 'month' ? '' : 'none';
+  document.getElementById('cal-weekly').style.display  = v === 'week'  ? '' : 'none';
+  renderCalendar();
+}
+
+function calPrev() { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderCalendar(); renderOverview(); }
+function calNext() { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); renderOverview(); }
+function weekPrev() { weekOffset--; renderWeek(); }
+function weekNext() { weekOffset++; renderWeek(); }
+
+// ---- DATE HELPERS ----
+function fmt(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function today() { return fmt(new Date()); }
+
+function getPayPeriodStart(date, overrideFreq) {
+  const d = date ? new Date(date) : new Date();
+  const freq = overrideFreq || settings.freq;
+  if (freq === 'weekly') {
+    d.setDate(d.getDate() - d.getDay());
+    return d;
+  } else if (freq === 'biweekly') {
+    d.setDate(d.getDate() - d.getDay());
+    const anchor = new Date('2026-04-05');
+    const diffWeeks = Math.floor((d - anchor) / (7 * 24 * 60 * 60 * 1000));
+    if (diffWeeks % 2 !== 0) d.setDate(d.getDate() - 7);
+    return d;
+  } else if (freq === 'semimonthly') {
+    const day = d.getDate();
+    if (day >= 5 && day <= 18) { d.setDate(5); }
+    else if (day >= 19) { d.setDate(19); }
+    else { d.setMonth(d.getMonth() - 1); d.setDate(19); }
+    return d;
+  } else {
+    d.setDate(1);
+    return d;
+  }
+}
+
+function getPayPeriodEnd(start, overrideFreq) {
+  const end = new Date(start);
+  const freq = overrideFreq || settings.freq;
+  if (freq === 'weekly') end.setDate(end.getDate() + 6);
+  else if (freq === 'biweekly') end.setDate(end.getDate() + 13);
+  else if (freq === 'semimonthly') {
+    if (end.getDate() === 5) end.setDate(18);
+    else { end.setMonth(end.getMonth() + 1); end.setDate(4); }
+  } else { end.setMonth(end.getMonth() + 1); end.setDate(0); }
+  return end;
+}
+
+function getDatesInRange(start, end) {
+  const dates = [], d = new Date(start);
+  while (d <= end) { dates.push(fmt(d)); d.setDate(d.getDate() + 1); }
+  return dates;
+}
+
+function checksPerMonth(freq) { return {weekly:4.33,biweekly:2.167,semimonthly:2,monthly:1}[freq] || 2.167; }
+
+// ---- HOURS SUMMARY ----
+function getHoursSummary() {
+  const rate = parseFloat(settings.rate) || 0;
+  const periodStart = getPayPeriodStart();
+  const periodEnd   = getPayPeriodEnd(periodStart);
+  const dates  = getDatesInRange(periodStart, periodEnd);
+  const todayStr = today();
+  let totalSched = 0, totalWorked = 0, remainingSched = 0;
+
+  dates.forEach(d => {
+    const e = hoursData[d];
+    if (e && e.off) return;
+    const sched  = e?.sched  || 0;
+    const worked = e?.worked || 0;
+    if (d <= todayStr) {
+      if (sched) totalSched += sched;
+      totalWorked += worked > 0 ? worked : sched;
+    } else {
+      if (sched) { totalSched += sched; remainingSched += sched; }
+    }
+  });
+
+  const rate2  = parseFloat(settings.rate2) || 0;
+  const freq2  = settings.freq2 || settings.freq;
+  const ps2 = getPayPeriodStart(null, freq2);
+  const pe2 = getPayPeriodEnd(ps2, freq2);
+  const dates2 = getDatesInRange(ps2, pe2);
+  let totalSched2 = 0, totalWorked2 = 0, remainingSched2 = 0;
+  dates2.forEach(d => {
+    const e = hoursData[d];
+    if (e && e.off) return;
+    const s2 = e?.sched2  || 0;
+    const w2 = e?.worked2 || 0;
+    if (d <= todayStr) { totalSched2 += s2; totalWorked2 += w2 > 0 ? w2 : s2; }
+    else if (s2) { totalSched2 += s2; remainingSched2 += s2; }
+  });
+
+  return { rate, totalSched, totalWorked, remainingSched, totalProj: totalWorked + remainingSched,
+           periodStart, periodEnd, dateCount: dates.length,
+           rate2, freq2, totalSched2, totalWorked2, remainingSched2,
+           totalProj2: totalWorked2 + remainingSched2, periodStart2: ps2, periodEnd2: pe2 };
+}
+
+function getMonthlyIncome() {
+  const { rate, totalProj, rate2, freq2, totalProj2 } = getHoursSummary();
+  const monthly1 = rate  * totalProj  * checksPerMonth(settings.freq);
+  const monthly2 = rate2 * totalProj2 * checksPerMonth(freq2);
+  const bonus = getBonusInfo();
+  return monthly1 + monthly2 + (bonus ? bonus.amount : 0);
+}
+
+// ---- BONUS ----
+function ordinal(n) { const s=['th','st','nd','rd'],v=n%100; return s[(v-20)%10]||s[v]||s[0]; }
+
+function getNthWeekday(year, month, nth, weekday) {
+  let count = 0;
+  for (let d = 1; d <= 31; d++) {
+    const date = new Date(year, month, d);
+    if (date.getMonth() !== month) break;
+    if (date.getDay() === weekday && ++count === nth) return d;
+  }
+  return null;
+}
+
+function getBonusInfo() {
+  const amount  = parseFloat(settings.bonus) || 0;
+  if (!amount) return null;
+  const nth     = parseInt(settings.bonusWeek) || 2;
+  const weekday = parseInt(settings.bonusDay)  || 3;
+  const now = new Date();
+  const day = getNthWeekday(now.getFullYear(), now.getMonth(), nth, weekday);
+  const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const NTH  = ['','1st','2nd','3rd','4th'];
+  return { amount, day, label: `${NTH[nth]} ${DAYS[weekday]} · the ${day}${ordinal(day)}` };
+}
+
+// ---- CALENDAR ----
+function renderCalendar() {
+  if (calView !== 'month') { renderWeek(); return; }
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('cal-label').textContent = `${MONTHS[calMonth]} ${calYear}`;
+  const grid = document.getElementById('cal-grid');
+  const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const todayStr = today();
+  let html = DAYS.map(d => `<div class="cal-day-header">${d}</div>`).join('');
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  for (let i = 0; i < firstDay; i++) html += '<div class="cal-day empty"></div>';
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const e = hoursData[dateStr];
+    let cls = 'cal-day' + (dateStr === todayStr ? ' today' : '') + (e ? ' has-data' : '');
+    let pills = '';
+    if (e) {
+      if (e.off) { pills = '<span class="cal-pill off">Day Off</span>'; }
+      else {
+        if (e.sched)   pills += `<span class="cal-pill sched">${e.sched}h J1</span>`;
+        if (e.worked)  pills += `<span class="cal-pill worked">${e.worked}h ✓</span>`;
+        if (e.sched2)  pills += `<span class="cal-pill" style="background:rgba(162,155,254,0.2);color:var(--purple);">${e.sched2}h J2</span>`;
+        if (e.worked2) pills += `<span class="cal-pill" style="background:rgba(162,155,254,0.15);color:var(--purple);">${e.worked2}h ✓J2</span>`;
+      }
+    }
+    html += `<div class="${cls}" onclick="openModal('${dateStr}')"><div class="cal-day-num">${d}</div>${pills}</div>`;
+  }
+  grid.innerHTML = html;
+}
+
+function renderWeek() {
+  const base = getPayPeriodStart();
+  base.setDate(base.getDate() + weekOffset * (settings.freq === 'weekly' ? 7 : 14));
+  const end  = getPayPeriodEnd(base);
+  const dates = getDatesInRange(base, end);
+  const todayStr = today();
+  const rate = parseFloat(settings.rate) || 0;
+  const MO = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  document.getElementById('week-label').textContent = `${MO[base.getMonth()]} ${base.getDate()} – ${MO[end.getMonth()]} ${end.getDate()}, ${end.getFullYear()}`;
+  const DAY_NAMES = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  let html = '', totalSched = 0, totalWorked = 0;
+  dates.forEach(dateStr => {
+    const d   = new Date(dateStr + 'T12:00:00');
+    const e   = hoursData[dateStr];
+    const isToday = dateStr === todayStr;
+    const isPast  = dateStr < todayStr;
+    let cls = 'week-day-card' + (isToday ? ' today' : '') + (isPast && !isToday ? ' past' : '');
+    const sched = e?.sched || 0, worked = e?.worked || 0, off = e?.off || false;
+    totalSched += sched; totalWorked += worked;
+    let rightHtml = '';
+    if (off) {
+      rightHtml = '<div style="font-size:0.75rem;color:var(--muted);">Day Off</div>';
+    } else {
+      const diff = worked - sched;
+      let diffStr = '';
+      if (worked > 0 && sched > 0) {
+        const dc = diff >= 0 ? 'over' : 'under';
+        diffStr = `<div class="diff ${dc}">${diff >= 0 ? '+' : ''}${diff.toFixed(2)}h vs scheduled</div>`;
+      }
+      rightHtml = `<div class="week-hrs">
+        ${sched  ? `<div class="sched-hrs">📅 ${sched}h${rate ? ` · $${(sched*rate).toFixed(0)}` : ''}</div>` : ''}
+        ${worked ? `<div class="worked-hrs">✅ ${worked}h${rate ? ` · $${(worked*rate).toFixed(0)}` : ''}</div>` : ''}
+        ${!sched && !worked ? '<div style="font-size:0.72rem;color:var(--muted);">— tap to add —</div>' : ''}
+        ${diffStr}
+      </div>`;
+    }
+    html += `<div class="${cls}" onclick="openModal('${dateStr}')">
+      <div><div class="week-day-name">${DAY_NAMES[d.getDay()]}</div><div class="week-day-date">${MO[d.getMonth()]} ${d.getDate()}${e?.note ? ` · ${e.note}` : ''}</div></div>
+      ${rightHtml}
+    </div>`;
+  });
+  html += `<div class="card" style="margin-top:0.5rem;">
+    <div class="card-title">Period Totals</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;text-align:center;">
+      <div><div style="font-size:1.3rem;font-weight:700;color:var(--blue);">${totalSched.toFixed(1)}h</div><div style="font-size:0.7rem;color:var(--muted);">Scheduled${rate ? ` · $${(totalSched*rate).toFixed(0)}` : ''}</div></div>
+      <div><div style="font-size:1.3rem;font-weight:700;color:var(--green-light);">${totalWorked.toFixed(1)}h</div><div style="font-size:0.7rem;color:var(--muted);">Worked${rate ? ` · $${(totalWorked*rate).toFixed(0)}` : ''}</div></div>
+    </div>
+  </div>`;
+  document.getElementById('week-grid').innerHTML = html;
+}
+
+// ---- MODAL ----
+let modalDate = '', modalType = 'sched', modalJob = 1;
+
+function openModal(dateStr) {
+  modalDate = dateStr; modalType = 'sched'; modalJob = 1;
+  const d = new Date(dateStr + 'T12:00:00');
+  const DAYS   = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('modal-date-title').textContent = `${DAYS[d.getDay()]}, ${MONTHS[d.getMonth()]} ${d.getDate()}`;
+  document.getElementById('modal-j1-label').textContent = settings.job1name || 'Job 1';
+  document.getElementById('modal-j2-label').textContent = settings.job2name || 'Job 2';
+  const e = hoursData[dateStr];
+  document.getElementById('modal-hours').value = '';
+  document.getElementById('modal-note').value  = e?.note || '';
+  updateModalExisting(e);
+  document.getElementById('modal-clear-btn').style.display = e ? '' : 'none';
+  switchModalJob(1);
+  selectType('sched');
+  document.getElementById('day-modal').classList.add('open');
+}
+
+function updateModalExisting(e) {
+  const j1 = settings.job1name || 'Job 1', j2 = settings.job2name || 'Job 2';
+  let html = '';
+  if (e) {
+    if (e.off) {
+      html = '<div style="background:var(--card2);border-radius:8px;padding:0.6rem 0.8rem;font-size:0.8rem;color:var(--muted);margin-bottom:0.5rem;">Currently: <strong>Day Off</strong></div>';
+    } else if (e.sched || e.worked || e.sched2 || e.worked2) {
+      html = '<div style="background:var(--card2);border-radius:8px;padding:0.6rem 0.8rem;font-size:0.8rem;margin-bottom:0.5rem;">';
+      if (e.sched || e.worked) {
+        html += `<div style="font-size:0.7rem;font-weight:700;color:var(--green);margin-bottom:0.2rem;">${j1}</div>`;
+        if (e.sched)  html += `<div style="color:var(--blue);">📅 ${e.sched}h scheduled</div>`;
+        if (e.worked) html += `<div style="color:var(--green-light);">✅ ${e.worked}h worked</div>`;
+      }
+      if (e.sched2 || e.worked2) {
+        html += `<div style="font-size:0.7rem;font-weight:700;color:var(--purple);margin-top:0.35rem;margin-bottom:0.2rem;">${j2}</div>`;
+        if (e.sched2)  html += `<div style="color:var(--purple);">📅 ${e.sched2}h scheduled</div>`;
+        if (e.worked2) html += `<div style="color:var(--purple);">✅ ${e.worked2}h worked</div>`;
+      }
+      html += '<div style="font-size:0.7rem;color:var(--muted);margin-top:0.25rem;">Saving will update existing values.</div></div>';
+    }
+  }
+  document.getElementById('modal-existing').innerHTML = html;
+}
+
+function switchModalJob(job) {
+  modalJob = job;
+  const t1 = document.getElementById('modal-job1-tab');
+  const t2 = document.getElementById('modal-job2-tab');
+  if (job === 1) {
+    t1.style.background='var(--green)'; t1.style.color='#fff'; t1.style.border='none';
+    t2.style.background='var(--card2)'; t2.style.color='var(--muted)'; t2.style.border='1px solid var(--border)';
+  } else {
+    t2.style.background='var(--purple)'; t2.style.color='#fff'; t2.style.border='none';
+    t1.style.background='var(--card2)'; t1.style.color='var(--muted)'; t1.style.border='1px solid var(--border)';
+  }
+  document.getElementById('modal-hrs-label').textContent = ((job === 1 ? settings.job1name : settings.job2name) || `Job ${job}`) + ' Hours';
+  const e = hoursData[modalDate];
+  if (e && !e.off) {
+    document.getElementById('modal-hours').value = job === 1
+      ? (modalType === 'sched' ? (e.sched  || '') : (e.worked  || ''))
+      : (modalType === 'sched' ? (e.sched2 || '') : (e.worked2 || ''));
+  } else { document.getElementById('modal-hours').value = ''; }
+}
+
+function markDayOff() { hoursData[modalDate] = { off:true, note:'' }; save('son_hours_v2', hoursData); closeModal(); refreshAll(); }
+
+function clearDay() {
+  if (!confirm('Clear all hours logged for this day?')) return;
+  delete hoursData[modalDate];
+  save('son_hours_v2', hoursData);
+  closeModal(); refreshAll();
+}
+
+function closeModal() { document.getElementById('day-modal').classList.remove('open'); }
+
+function selectType(t) {
+  modalType = t;
+  ['sched','worked'].forEach(type => {
+    const btn = document.getElementById('type-' + type);
+    if (btn) btn.classList.toggle('active', type === t);
+  });
+  const e = hoursData[modalDate];
+  if (e && !e.off) {
+    document.getElementById('modal-hours').value = modalJob === 1
+      ? (t === 'sched' ? (e.sched  || '') : (e.worked  || ''))
+      : (t === 'sched' ? (e.sched2 || '') : (e.worked2 || ''));
+  }
+}
+
+function saveDay() {
+  const e   = hoursData[modalDate] || {};
+  const hrs = parseFloat(document.getElementById('modal-hours').value);
+  const note = document.getElementById('modal-note').value.trim();
+  if (!hrs || hrs < 0) { alert('Enter valid hours.'); return; }
+  if (e.off) delete e.off;
+  if (modalJob === 1) {
+    if (modalType === 'sched') e.sched = hrs; else e.worked = hrs;
+    e.note = note;
+  } else {
+    if (modalType === 'sched') e.sched2 = hrs; else e.worked2 = hrs;
+    e.note2 = note;
+  }
+  hoursData[modalDate] = e;
+  save('son_hours_v2', hoursData);
+  closeModal(); refreshAll();
+}
+
+document.getElementById('day-modal').addEventListener('click', function(e) { if (e.target === this) closeModal(); });
+
+// ---- GOALS ----
+function addGoal() {
+  const name  = document.getElementById('g-name').value.trim();
+  const cost  = parseFloat(document.getElementById('g-cost').value);
+  const cat   = document.getElementById('g-cat').value;
+  const saved = parseFloat(document.getElementById('g-saved').value) || 0;
+  const targetMonths = parseInt(document.getElementById('g-target').value) || null;
+  if (!name) return alert('Enter a goal name.');
+  if (!cost || cost <= 0) return alert('Enter a valid cost.');
+  goals.push({ id: Date.now(), name, cost, cat, savedAmount: saved, targetMonths });
+  save('son_goals', goals);
+  ['g-name','g-cost','g-saved','g-target'].forEach(id => document.getElementById(id).value = '');
+  refreshAll();
+}
+
+function deleteGoal(id) {
+  if (!confirm('Remove this goal?')) return;
+  goals = goals.filter(g => g.id !== id);
+  save('son_goals', goals);
+  refreshAll();
+}
+
+function updateGoalSaved(id, amount) {
+  const g = goals.find(g => g.id === id);
+  if (!g) return;
+  g.savedAmount = parseFloat(amount) || 0;
+  save('son_goals', goals);
+  refreshAll();
+}
+
+function feasibility(requiredMonthly, monthlyIncome) {
+  if (!monthlyIncome) return { label: '— set income', cls: 'doable' };
+  const pct = requiredMonthly / monthlyIncome;
+  if (pct <= 0.15) return { label: '✅ Easy',    cls: 'easy' };
+  if (pct <= 0.25) return { label: '👍 Doable',  cls: 'doable' };
+  if (pct <= 0.40) return { label: '💪 Stretch', cls: 'stretch' };
+  return              { label: '🔥 Tough',   cls: 'tough' };
+}
+
+function formatMonths(months) {
+  if (months <= 0) return 'Already reached!';
+  const m = Math.ceil(months);
+  const now = new Date();
+  const target = new Date(now.getFullYear(), now.getMonth() + m, 1);
+  const MO = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${m} month${m !== 1 ? 's' : ''} (~${MO[target.getMonth()]} ${target.getFullYear()})`;
+}
+
+function renderGoals() {
+  const monthlyIncome = getMonthlyIncome();
+  const savingsAt20   = monthlyIncome * 0.20;
+  const el = document.getElementById('goal-list');
+
+  if (!goals.length) {
+    el.innerHTML = '<div class="empty-state">No goals yet. Add your first one below!</div>';
+    document.getElementById('goals-header-label').textContent = 'Your Goals';
+    return;
+  }
+
+  const totalCost  = goals.reduce((s,g) => s + g.cost, 0);
+  document.getElementById('goals-header-label').textContent = `${goals.length} Goal${goals.length !== 1 ? 's' : ''} — $${totalCost.toLocaleString()} total`;
+
+  el.innerHTML = goals.map(g => {
+    const remaining = Math.max(g.cost - g.savedAmount, 0);
+    const pct = g.cost > 0 ? Math.min((g.savedAmount / g.cost) * 100, 100) : 0;
+    const emoji = g.cat.split(' ')[0];
+    const catName = g.cat.split(' ').slice(1).join(' ');
+
+    // At 20% savings
+    const at20months = savingsAt20 > 0 ? remaining / savingsAt20 : null;
+
+    let recHtml = '';
+    if (monthlyIncome > 0) {
+      recHtml = `<div class="goal-rec">
+        <div class="goal-rec-title">📊 Recommendation</div>
+        <div>Saving <strong>20% of income</strong> = <strong>$${savingsAt20.toFixed(0)}/mo</strong> of $${monthlyIncome.toFixed(0)}/mo income</div>
+        <div style="color:var(--green-light);font-weight:700;margin-top:0.3rem;font-size:0.88rem;">Reach goal in: ${at20months !== null ? formatMonths(at20months) : '—'}</div>
+        ${g.savedAmount > 0 ? `<div style="font-size:0.72rem;color:var(--muted);margin-top:0.2rem;">$${g.savedAmount.toFixed(0)} already saved — $${remaining.toFixed(0)} left</div>` : ''}
+      </div>`;
+    } else {
+      recHtml = `<div class="goal-rec">
+        <div class="goal-rec-title">📊 Recommendation</div>
+        <div style="color:var(--muted);">Set your hourly rate + schedule hours in the Hours tab to see a realistic timeline here.</div>
+      </div>`;
+    }
+
+    let targetHtml = '';
+    if (g.targetMonths && remaining > 0) {
+      const reqMonthly = remaining / g.targetMonths;
+      const feasi = feasibility(reqMonthly, monthlyIncome);
+      const reqPct = monthlyIncome > 0 ? ((reqMonthly / monthlyIncome) * 100).toFixed(0) : '?';
+      targetHtml = `<div class="goal-target-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.4rem;">
+          <span style="font-size:0.72rem;color:var(--muted);">Your ${g.targetMonths}-month target requires:</span>
+          <span class="feasibility-badge ${feasi.cls}">${feasi.label}</span>
+        </div>
+        <div style="font-size:0.9rem;font-weight:700;color:var(--gold);margin-top:0.25rem;">
+          $${reqMonthly.toFixed(0)}/mo ${monthlyIncome ? `(${reqPct}% of income)` : ''}
+        </div>
+      </div>`;
+    }
+
+    const progressCls = pct >= 100 ? '' : pct >= 60 ? ' warn' : '';
+
+    return `<div class="goal-card">
+      <div class="goal-header">
+        <div class="goal-emoji">${emoji}</div>
+        <div class="goal-info">
+          <div class="goal-name">${g.name}</div>
+          <div class="goal-cost-label">${catName} · Target $${g.cost.toLocaleString()}</div>
+        </div>
+        <button class="icon-btn del" onclick="deleteGoal(${g.id})" title="Delete">✕</button>
+      </div>
+
+      <div class="goal-saved-row">
+        <span class="goal-saved-label">Saved so far</span>
+        <span class="goal-saved-val">$${g.savedAmount.toFixed(2)} / $${g.cost.toLocaleString()}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill${progressCls}" style="width:${pct}%"></div></div>
+      <div style="font-size:0.68rem;color:var(--muted);margin-top:0.2rem;">${pct.toFixed(0)}% saved · $${remaining.toFixed(0)} remaining</div>
+
+      ${recHtml}
+      ${targetHtml}
+
+      <div style="margin-top:0.65rem;">
+        <label style="margin-bottom:0.3rem;">Update saved amount ($)</label>
+        <div style="display:flex;gap:0.4rem;">
+          <input type="number" placeholder="${g.savedAmount || '0'}" id="gs-${g.id}" step="0.01" min="0" style="margin:0;">
+          <button class="btn small" onclick="updateGoalSaved(${g.id}, document.getElementById('gs-${g.id}').value)">Save</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ---- HOURS RENDER ----
+function renderHoursSummary() {
+  const { rate, totalSched, totalWorked, remainingSched, totalProj, periodStart, periodEnd, dateCount,
+          rate2, freq2, totalSched2, totalWorked2, remainingSched2, totalProj2, periodStart2, periodEnd2 } = getHoursSummary();
+  const MO = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+  const rangeEl = document.getElementById('h-period-range');
+  if (rangeEl) rangeEl.textContent = `${MO[periodStart.getMonth()]} ${periodStart.getDate()} – ${MO[periodEnd.getMonth()]} ${periodEnd.getDate()}, ${periodEnd.getFullYear()}`;
+  const daysEl = document.getElementById('h-period-days');
+  if (daysEl) daysEl.textContent = `${dateCount} days`;
+
+  const rd1 = document.getElementById('h-rate-display');
+  if (rd1) rd1.textContent = rate ? `$${rate.toFixed(2)}/hr` : 'Not set';
+  const ri1 = document.getElementById('h-rate');
+  if (ri1 && !ri1.matches(':focus') && settings.rate) ri1.value = settings.rate;
+  const rd2 = document.getElementById('h-rate2-display');
+  if (rd2) rd2.textContent = rate2 ? `$${rate2.toFixed(2)}/hr` : 'Not set';
+  const ri2 = document.getElementById('h-rate2');
+  if (ri2 && !ri2.matches(':focus') && settings.rate2) ri2.value = settings.rate2;
+
+  const j2Range = document.getElementById('h2-period-range');
+  if (j2Range) j2Range.textContent = `${MO[periodStart2.getMonth()]} ${periodStart2.getDate()} – ${MO[periodEnd2.getMonth()]} ${periodEnd2.getDate()}`;
+
+  const j2name = settings.job2name || 'Job 2';
+  const j2s = document.getElementById('j2-title-sched');
+  const j2w = document.getElementById('j2-title-worked');
+  if (j2s) j2s.textContent = `${j2name} — Scheduled`;
+  if (j2w) j2w.textContent = `${j2name} — Worked`;
+  const j2pl = document.getElementById('j2-period-label');
+  if (j2pl) j2pl.textContent = `${j2name} Pay Period`;
+
+  const j2grid = document.getElementById('job2-summary-grid');
+  if (j2grid) j2grid.style.display = (rate2 || totalSched2 > 0) ? '' : 'none';
+
+  document.getElementById('h2-sched-hrs').textContent  = `${totalSched2.toFixed(1)} hrs`;
+  document.getElementById('h2-sched-pay').textContent  = rate2 ? `$${(totalSched2*rate2).toFixed(2)} projected` : 'Set rate above';
+  document.getElementById('h2-worked-hrs').textContent = `${totalWorked2.toFixed(1)} hrs`;
+  document.getElementById('h2-worked-pay').textContent = rate2 ? `$${(totalWorked2*rate2).toFixed(2)} earned` : '—';
+  document.getElementById('h2-remaining-hrs').textContent = `${remainingSched2.toFixed(1)} hrs`;
+  document.getElementById('h2-remaining-pay').textContent = rate2 ? `$${(remainingSched2*rate2).toFixed(2)} to earn` : '—';
+  document.getElementById('h2-total-proj').textContent = rate2 ? `$${(totalProj2*rate2).toFixed(2)}` : `${totalProj2.toFixed(1)} hrs`;
+
+  document.getElementById('h-sched-hrs').textContent  = `${totalSched.toFixed(1)} hrs`;
+  document.getElementById('h-sched-pay').textContent  = rate ? `$${(totalSched*rate).toFixed(2)} projected` : 'Set rate above';
+  document.getElementById('h-worked-hrs').textContent = `${totalWorked.toFixed(1)} hrs`;
+  document.getElementById('h-worked-pay').textContent = rate ? `$${(totalWorked*rate).toFixed(2)} earned` : '—';
+  document.getElementById('h-remaining-hrs').textContent = `${remainingSched.toFixed(1)} hrs`;
+  document.getElementById('h-remaining-pay').textContent = rate ? `$${(remainingSched*rate).toFixed(2)} to earn` : '—';
+  document.getElementById('h-total-proj').textContent = rate ? `$${(totalProj*rate).toFixed(2)}` : `${totalProj.toFixed(1)} hrs`;
+  document.getElementById('h-total-sub').textContent  = rate ? 'full period projection' : 'total hrs projected';
+
+  const pct = totalSched > 0 ? Math.min((totalWorked/totalSched)*100, 100) : 0;
+  document.getElementById('h-progress').style.width    = pct + '%';
+  document.getElementById('h-progress').className      = 'progress-fill' + (pct >= 100 ? ' over' : pct >= 75 ? ' warn' : '');
+  document.getElementById('h-progress-label').textContent = `${totalWorked.toFixed(1)} / ${totalSched.toFixed(1)} hrs worked`;
+}
+
+// ---- PAY PERIOD PROJECTIONS ----
+function getProjectedChecks(year, month) {
+  const rate = parseFloat(settings.rate) || 0;
+  const monthStart = new Date(year, month, 1);
+  let p1Start = getPayPeriodStart(monthStart);
+  if (p1Start.getFullYear() < year || (p1Start.getFullYear() === year && p1Start.getMonth() < month)) {
+    const next = new Date(getPayPeriodEnd(p1Start)); next.setDate(next.getDate() + 1);
+    p1Start = next;
+  }
+  const p1End = getPayPeriodEnd(p1Start);
+  const p2Start = new Date(p1End); p2Start.setDate(p2Start.getDate() + 1);
+  const p2End   = getPayPeriodEnd(p2Start);
+  function periodProj(start, end) {
+    const dates = getDatesInRange(start, end), todayStr = today();
+    let worked = 0, remSched = 0;
+    dates.forEach(d => {
+      const e = hoursData[d];
+      if (e && e.off) return;
+      const sched = e?.sched || 0, w = e?.worked || 0;
+      if (d <= todayStr) worked += w > 0 ? w : sched;
+      else if (sched) remSched += sched;
+    });
+    const proj = worked + remSched;
+    return { start: fmt(start), end: fmt(end), proj, projPay: proj * rate };
+  }
+  return [periodProj(p1Start, p1End), periodProj(p2Start, p2End)];
+}
+
+// ---- OVERVIEW ----
+function renderOverview() {
+  const { rate, totalProj } = getHoursSummary();
+  const projCheck     = rate * totalProj;
+  const monthlyIncome = getMonthlyIncome();
+  const spendingMoney = parseFloat(settings.spendingMoney) || 0;
+  const totalCost     = goals.reduce((s,g) => s + g.cost, 0);
+  const totalSaved    = goals.reduce((s,g) => s + g.savedAmount, 0);
+  const totalRemaining = Math.max(totalCost - totalSaved, 0);
+  const MO_LONG  = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const MO_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const [pp1, pp2] = getProjectedChecks(calYear, calMonth);
+  document.getElementById('ov-proj-month-label').textContent = `${MO_LONG[calMonth]} ${calYear}`;
+
+  function fmtRange(s, e) {
+    const sd = new Date(s + 'T12:00:00'), ed = new Date(e + 'T12:00:00');
+    return `${MO_SHORT[sd.getMonth()]} ${sd.getDate()} – ${MO_SHORT[ed.getMonth()]} ${ed.getDate()}`;
+  }
+  function ppCard(p, label, color) {
+    const val    = rate ? `$${p.projPay.toFixed(2)}` : `${p.proj.toFixed(1)} hrs`;
+    const detail = rate && p.proj > 0 ? `${p.proj.toFixed(1)} hrs projected` : rate ? 'No hours logged' : 'Set rate for $';
+    return `<div style="background:var(--card2);border-radius:8px;padding:0.8rem;border:1px solid var(--border);">
+      <div style="font-size:0.6rem;text-transform:uppercase;letter-spacing:0.5px;color:var(--muted);margin-bottom:0.25rem;">${label}</div>
+      <div style="font-size:0.65rem;color:var(--muted);margin-bottom:0.35rem;">${fmtRange(p.start, p.end)}</div>
+      <div style="font-size:1.35rem;font-weight:700;color:${color};line-height:1;">${val}</div>
+      <div style="font-size:0.62rem;color:var(--muted);margin-top:0.2rem;">${detail}</div>
+    </div>`;
+  }
+  document.getElementById('ov-period-proj').innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:0.6rem;">${ppCard(pp1,'Period 1','var(--green-light)')}${ppCard(pp2,'Period 2','var(--blue)')}</div>`;
+
+  const bonus = getBonusInfo();
+  document.getElementById('ov-bonus').textContent = bonus ? `$${bonus.amount.toFixed(2)}` : '$0';
+  document.getElementById('ov-bonus-sub').textContent = bonus ? bonus.label : 'Set in Hours tab';
+  document.getElementById('ov-bonus').style.color = bonus ? 'var(--purple)' : 'var(--muted)';
+
+  document.getElementById('ov-goals-cost').textContent = `$${totalCost.toLocaleString()}`;
+  document.getElementById('ov-goal-count').textContent = `${goals.length} goal${goals.length !== 1 ? 's' : ''}`;
+  document.getElementById('ov-paycheck').textContent   = `$${projCheck.toFixed(2)}`;
+  document.getElementById('ov-hrs-logged').textContent = `${totalProj.toFixed(1)} hrs projected`;
+  document.getElementById('ov-total-saved').textContent = `$${totalSaved.toFixed(2)}`;
+  document.getElementById('ov-saved-sub').textContent  = goals.length ? `across ${goals.length} goal${goals.length !== 1 ? 's' : ''}` : 'no goals yet';
+  document.getElementById('ov-spending').textContent   = `$${spendingMoney.toFixed(2)}`;
+  document.getElementById('ov-spending-sub').textContent = spendingMoney ? 'personal spending / check' : 'Set in Hours tab';
+  document.getElementById('ov-monthly-income').textContent = `$${monthlyIncome.toFixed(2)}`;
+  document.getElementById('ov-income-sub').textContent = rate ? 'all sources / month' : 'Set rate in Hours tab';
+
+  document.getElementById('ov-saved-total').textContent = `$${totalSaved.toFixed(2)}`;
+  document.getElementById('ov-saved-detail').textContent = totalCost > 0 ? `$${totalRemaining.toFixed(2)} remaining` : 'No goals added';
+  const savedPct = totalCost > 0 ? Math.min((totalSaved/totalCost)*100, 100) : 0;
+  document.getElementById('ov-saved-pct').textContent = `${savedPct.toFixed(0)}%`;
+  document.getElementById('ov-goals-progress').style.width = savedPct + '%';
+
+  // Nearest goal
+  const nearEl = document.getElementById('ov-nearest-goal');
+  if (!goals.length) {
+    nearEl.innerHTML = '<div class="empty-state">No goals added yet. Head to the Goals tab.</div>';
+  } else {
+    const savingsAt20 = monthlyIncome * 0.20;
+    const withRem = goals.map(g => ({ ...g, remaining: Math.max(g.cost - g.savedAmount, 0) }))
+      .filter(g => g.remaining > 0).sort((a,b) => a.remaining - b.remaining);
+    if (!withRem.length) {
+      nearEl.innerHTML = '<div style="color:var(--green-light);font-weight:700;text-align:center;padding:0.75rem;">🏆 All goals reached!</div>';
+    } else {
+      const g = withRem[0];
+      const months = savingsAt20 > 0 ? g.remaining / savingsAt20 : null;
+      const emoji = g.cat.split(' ')[0];
+      nearEl.innerHTML = `<div style="display:flex;align-items:center;gap:0.75rem;">
+        <div style="font-size:2rem;">${emoji}</div>
+        <div style="flex:1;">
+          <div style="font-weight:700;font-size:0.95rem;">${g.name}</div>
+          <div style="font-size:0.75rem;color:var(--muted);">$${g.remaining.toFixed(0)} remaining</div>
+          ${months !== null ? `<div style="font-size:0.78rem;color:var(--green-light);margin-top:0.2rem;">${formatMonths(months)} at 20% savings</div>` : '<div style="font-size:0.72rem;color:var(--muted);margin-top:0.2rem;">Set income to see timeline</div>'}
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:1.2rem;font-weight:700;color:var(--green-light);">$${g.cost.toLocaleString()}</div>
+          <div style="font-size:0.68rem;color:var(--muted);">goal cost</div>
+        </div>
+      </div>`;
+    }
+  }
+
+  document.getElementById('header-sub').textContent = monthlyIncome > 0
+    ? `$${monthlyIncome.toFixed(0)}/mo income · ${goals.length} goal${goals.length !== 1 ? 's' : ''}`
+    : 'Set your rate + hours to get started';
+}
+
+// ---- ALLOCATE ----
+function renderAllocate() {
+  const { rate, totalProj, rate2, freq2, totalProj2 } = getHoursSummary();
+  const freq  = settings.freq;
+  const cpm   = checksPerMonth(freq);
+  const check1 = rate  * totalProj;
+  const check2 = rate2 * totalProj2;
+  const bonus  = getBonusInfo();
+  const bonusPerCheck = bonus ? bonus.amount / cpm : 0;
+  const spendingMoney = parseFloat(settings.spendingMoney) || 0;
+  const totalPerCheck = check1 + check2 + bonusPerCheck;
+  const availForGoals = Math.max(totalPerCheck - spendingMoney, 0);
+  const monthlyIncome = getMonthlyIncome();
+
+  document.getElementById('al-check1').textContent         = `$${check1.toFixed(2)}`;
+  document.getElementById('al-check2').textContent         = rate2 ? `+$${check2.toFixed(2)}` : '$0';
+  document.getElementById('al-bonus').textContent          = bonus ? `+$${bonusPerCheck.toFixed(2)}` : '$0';
+  document.getElementById('al-spending-deduct').textContent = `−$${spendingMoney.toFixed(2)}`;
+  document.getElementById('al-for-goals').textContent      = `$${availForGoals.toFixed(2)}`;
+  document.getElementById('al-spending-big').textContent   = `$${spendingMoney.toFixed(2)}`;
+  document.getElementById('al-spending-detail').textContent = spendingMoney > 0
+    ? `per check · ~$${(spendingMoney * cpm).toFixed(0)}/mo`
+    : 'per check — set in Hours tab';
+
+  // Goals savings plan (proportional split at 20%)
+  const planEl = document.getElementById('al-goals-plan');
+  if (!goals.length) { planEl.innerHTML = '<div class="empty-state">Add goals to see your savings plan.</div>'; }
+  else {
+    const totalRemaining = goals.reduce((s,g) => s + Math.max(g.cost - g.savedAmount, 0), 0);
+    const savingsAt20 = monthlyIncome * 0.20;
+    planEl.innerHTML = goals.map(g => {
+      const rem = Math.max(g.cost - g.savedAmount, 0);
+      if (rem <= 0) return `<div class="allocation-row">
+        <div><div style="font-size:0.83rem;font-weight:600;">${g.cat.split(' ')[0]} ${g.name}</div><div style="font-size:0.68rem;color:var(--muted);">Goal complete ✓</div></div>
+        <div style="font-weight:700;color:var(--green-light);">Done!</div>
+      </div>`;
+      const share  = totalRemaining > 0 ? (rem / totalRemaining) * savingsAt20 : 0;
+      const months = share > 0 ? rem / share : null;
+      return `<div class="allocation-row">
+        <div>
+          <div style="font-size:0.83rem;font-weight:600;">${g.cat.split(' ')[0]} ${g.name}</div>
+          <div style="font-size:0.68rem;color:var(--muted);">${share > 0 ? `$${share.toFixed(0)}/mo proportional share` : 'Set income first'}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-weight:700;color:var(--gold);">$${rem.toFixed(0)} left</div>
+          <div style="font-size:0.68rem;color:var(--muted);">${months ? formatMonths(months) : '—'}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Savings rate scenarios
+  const recEl = document.getElementById('al-savings-rec');
+  if (!monthlyIncome) {
+    recEl.innerHTML = '<div class="empty-state">Set hourly rate + log hours to see scenarios.</div>';
+  } else {
+    const totalRemaining = goals.reduce((s,g) => s + Math.max(g.cost - g.savedAmount, 0), 0);
+    const scenarios = [
+      { pct:10, label:'Conservative',  sub:'10% of income', color:'var(--blue)' },
+      { pct:20, label:'Recommended',   sub:'20% of income', color:'var(--green-light)' },
+      { pct:30, label:'Aggressive',    sub:'30% of income', color:'var(--gold)' },
+    ];
+    recEl.innerHTML = scenarios.map(sc => {
+      const monthly = monthlyIncome * (sc.pct / 100);
+      const months  = monthly > 0 && totalRemaining > 0 ? totalRemaining / monthly : null;
+      return `<div class="allocation-row">
+        <div>
+          <div style="font-size:0.83rem;font-weight:600;">${sc.label}</div>
+          <div style="font-size:0.68rem;color:var(--muted);">${sc.sub} · $${monthly.toFixed(0)}/mo saved</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-weight:700;color:${sc.color};">${months ? formatMonths(months) : goals.length ? '🏆 All done!' : '—'}</div>
+          <div style="font-size:0.68rem;color:var(--muted);">all goals</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+}
+
+// ---- RESTORE SETTINGS ----
+function restoreSettings() {
+  const sf = document.getElementById('s-freq');    if (sf) sf.value = settings.freq  || 'semimonthly';
+  const sf2= document.getElementById('s-freq2');   if (sf2) sf2.value = settings.freq2 || 'semimonthly';
+  const sb = document.getElementById('s-bonus');   if (sb && settings.bonus) sb.value = settings.bonus;
+  const ss = document.getElementById('s-spending');if (ss && settings.spendingMoney) ss.value = settings.spendingMoney;
+  const sbw= document.getElementById('s-bonus-week'); if (sbw) sbw.value = settings.bonusWeek || '2';
+  const sbd= document.getElementById('s-bonus-day');  if (sbd) sbd.value = settings.bonusDay  || '3';
+  if (settings.rate) { const r = document.getElementById('h-rate'); if (r) r.value = settings.rate; const rd = document.getElementById('h-rate-display'); if (rd) rd.textContent = `$${parseFloat(settings.rate).toFixed(2)}/hr`; }
+  if (settings.rate2){ const r = document.getElementById('h-rate2');if (r) r.value = settings.rate2;const rd = document.getElementById('h-rate2-display');if (rd) rd.textContent = `$${parseFloat(settings.rate2).toFixed(2)}/hr`; }
+  if (settings.job1name){ const el = document.getElementById('s-job1name'); if (el) el.value = settings.job1name; }
+  if (settings.job2name){ const el = document.getElementById('s-job2name'); if (el) el.value = settings.job2name; }
+}
+
+// ---- REFRESH ALL ----
+function refreshAll() {
+  renderOverview();
+  renderGoals();
+  renderHoursSummary();
+  renderCalendar();
+  renderAllocate();
+}
+
+restoreSettings();
+refreshAll();
+</script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
